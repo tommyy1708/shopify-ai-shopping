@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.local
+build/
+dist/
+*.db
+*.db-journal
+.cache/
+coverage/
+.DS_Store

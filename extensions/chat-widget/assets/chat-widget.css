@@ -1,0 +1,560 @@
+/* ==========================================================================
+   AI Shopping Assistant — Dark Forest Theme
+   Inspired by: Search + Timeline + Product Grid + Cart Bar
+   ========================================================================== */
+
+:root {
+  --w-bg: #0A1A0F;
+  --w-bg-card: #0F2518;
+  --w-bg-input: #0D1F14;
+  --w-bg-hover: #132E1C;
+  --w-text: #E8F0E8;
+  --w-text-dim: #7A9B7A;
+  --w-text-muted: #4A6B4A;
+  --w-green: #00D26A;
+  --w-green-dim: #00A854;
+  --w-green-glow: rgba(0, 210, 106, 0.15);
+  --w-green-border: rgba(0, 210, 106, 0.25);
+  --w-border: rgba(255, 255, 255, 0.06);
+  --w-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  --w-radius: 16px;
+  --w-radius-sm: 10px;
+  --w-radius-xs: 6px;
+  --w-bubble-size: 56px;
+  --w-z: 999999;
+  --w-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  --w-transition: 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Reset */
+#ai-chat-widget, #ai-chat-widget *, #ai-chat-widget *::before, #ai-chat-widget *::after {
+  box-sizing: border-box; margin: 0; padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+#ai-chat-widget {
+  font-family: var(--w-font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--w-text);
+}
+
+/* ==========================================================================
+   Animations
+   ========================================================================== */
+
+@keyframes w-grow { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes w-slide-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes w-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes w-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,210,106,0.4); } 50% { box-shadow: 0 0 0 12px rgba(0,210,106,0); } }
+@keyframes w-bounce { 0%,60%,100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-5px); opacity: 1; } }
+@keyframes w-shimmer { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+
+/* ==========================================================================
+   FAB Bubble
+   ========================================================================== */
+
+.aichat-bubble {
+  position: fixed; bottom: 24px; z-index: var(--w-z);
+  width: var(--w-bubble-size); height: var(--w-bubble-size);
+  border-radius: 16px; border: none; cursor: pointer;
+  background: var(--w-green);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 20px rgba(0,210,106,0.3);
+  transition: transform 300ms cubic-bezier(0.16,1,0.3,1), box-shadow 300ms ease;
+  outline: none; -webkit-tap-highlight-color: transparent;
+  animation: w-grow 500ms cubic-bezier(0.16,1,0.3,1) both;
+}
+.aichat-bubble[data-position="bottom-right"] { right: 24px; }
+.aichat-bubble[data-position="bottom-left"] { left: 24px; }
+.aichat-bubble:hover { transform: scale(1.1) translateY(-2px); box-shadow: 0 8px 28px rgba(0,210,106,0.4); }
+.aichat-bubble:active { transform: scale(0.95); }
+.aichat-bubble svg { width: 24px; height: 24px; fill: #0A1A0F; transition: transform 300ms ease; }
+.aichat-bubble[aria-expanded="true"] svg { transform: rotate(90deg) scale(0.85); }
+.aichat-bubble--pulse { animation: w-grow 500ms cubic-bezier(0.16,1,0.3,1) both, w-pulse 2.5s ease-in-out 0.6s 3; }
+
+.aichat-bubble__badge {
+  position: absolute; top: -4px; right: -4px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #FF4444; color: #fff; font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--w-bg); pointer-events: none;
+  opacity: 0; transform: scale(0);
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+.aichat-bubble__badge--visible { opacity: 1; transform: scale(1); }
+
+/* ==========================================================================
+   Window — Centered 85%
+   ========================================================================== */
+
+.aichat-window {
+  position: fixed; top: 50%; left: 50%; z-index: var(--w-z);
+  width: 85vw; height: 85vh;
+  background: var(--w-bg);
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius);
+  box-shadow: var(--w-shadow);
+  display: flex; flex-direction: column; overflow: hidden;
+  transform-origin: center center;
+  transition: transform var(--w-transition), opacity var(--w-transition);
+}
+.aichat-window[data-position="bottom-right"],
+.aichat-window[data-position="bottom-left"] {}
+.aichat-window[aria-hidden="true"] { transform: translate(-50%,-50%) scale(0.9); opacity: 0; pointer-events: none; }
+.aichat-window[aria-hidden="false"] { transform: translate(-50%,-50%) scale(1); opacity: 1; pointer-events: auto; }
+
+/* ==========================================================================
+   Search Bar (top) — replaces header
+   ========================================================================== */
+
+.aichat-search-bar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 20px;
+  flex-shrink: 0;
+}
+
+.aichat-search-bar__input-wrap {
+  flex: 1;
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--w-green-border);
+  border-radius: 12px;
+  background: var(--w-bg-input);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.aichat-search-bar__input-wrap:focus-within {
+  border-color: var(--w-green);
+  box-shadow: 0 0 0 3px var(--w-green-glow);
+}
+
+.aichat-search-bar__icon {
+  flex-shrink: 0;
+  color: var(--w-green);
+}
+.aichat-search-bar__icon svg { width: 20px; height: 20px; fill: currentColor; }
+
+.aichat-search-bar__input {
+  flex: 1;
+  border: none; outline: none; background: transparent;
+  font-size: 15px; font-family: var(--w-font);
+  color: var(--w-text);
+  line-height: 1.4;
+  resize: none;
+  min-height: 24px; max-height: 60px;
+}
+.aichat-search-bar__input::placeholder { color: var(--w-text-muted); }
+
+.aichat-search-bar__close {
+  width: 36px; height: 36px; border-radius: 10px;
+  border: 1px solid var(--w-border); background: transparent;
+  color: var(--w-text-dim); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 200ms ease, color 200ms ease, transform 200ms ease;
+  flex-shrink: 0;
+}
+.aichat-search-bar__close:hover { background: var(--w-bg-hover); color: var(--w-text); transform: rotate(90deg); }
+.aichat-search-bar__close svg { width: 16px; height: 16px; fill: currentColor; }
+
+/* ==========================================================================
+   Content — scrollable
+   ========================================================================== */
+
+.aichat-content {
+  flex: 1; overflow-y: auto; padding: 0 20px 16px;
+  display: flex; flex-direction: column; gap: 20px;
+  scroll-behavior: smooth; overscroll-behavior: contain;
+}
+.aichat-content::-webkit-scrollbar { width: 4px; }
+.aichat-content::-webkit-scrollbar-track { background: transparent; }
+.aichat-content::-webkit-scrollbar-thumb { background: rgba(0,210,106,0.15); border-radius: 4px; }
+
+/* ==========================================================================
+   Welcome State
+   ========================================================================== */
+
+.aichat-welcome {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; padding: 40px 20px; gap: 12px;
+  animation: w-fade 500ms ease both;
+}
+.aichat-welcome__icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  background: var(--w-green); display: flex;
+  align-items: center; justify-content: center;
+  box-shadow: 0 4px 20px rgba(0,210,106,0.25);
+}
+.aichat-welcome__icon svg { width: 24px; height: 24px; fill: var(--w-bg); }
+.aichat-welcome__title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.aichat-welcome__subtitle { font-size: 14px; color: var(--w-text-dim); max-width: 340px; line-height: 1.5; }
+
+/* ==========================================================================
+   Search History & Logic — Timeline
+   ========================================================================== */
+
+.aichat-timeline {
+  animation: w-slide-up 350ms cubic-bezier(0.16,1,0.3,1) both;
+}
+
+.aichat-timeline__label {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--w-green);
+}
+.aichat-timeline__label::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--w-green);
+  box-shadow: 0 0 6px var(--w-green);
+}
+
+/* User message row */
+.aichat-tl-user {
+  background: var(--w-bg-card);
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  display: flex; align-items: flex-start; gap: 10px;
+  animation: w-slide-up 300ms cubic-bezier(0.16,1,0.3,1) both;
+}
+
+.aichat-tl-user__avatar {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--w-green-glow); border: 1px solid var(--w-green-border);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.aichat-tl-user__avatar svg { width: 14px; height: 14px; fill: var(--w-green); }
+
+.aichat-tl-user__content { flex: 1; }
+.aichat-tl-user__text {
+  font-size: 14px; color: var(--w-text);
+  line-height: 1.5;
+}
+
+.aichat-tl-user__time {
+  font-size: 11px; color: var(--w-text-muted);
+  text-transform: uppercase; letter-spacing: 0.03em;
+  flex-shrink: 0; margin-top: 2px;
+}
+
+/* System/AI sub-message */
+.aichat-tl-system {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 8px; padding: 6px 10px;
+  background: rgba(0,210,106,0.06);
+  border-radius: var(--w-radius-xs);
+  font-size: 12px; color: var(--w-green);
+}
+.aichat-tl-system__icon { flex-shrink: 0; }
+.aichat-tl-system__icon svg { width: 14px; height: 14px; fill: currentColor; }
+
+/* Bot response row */
+.aichat-tl-bot {
+  background: var(--w-bg-card);
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius-sm);
+  padding: 14px 16px;
+  display: flex; align-items: flex-start; gap: 10px;
+  animation: w-slide-up 300ms cubic-bezier(0.16,1,0.3,1) 100ms both;
+}
+
+.aichat-tl-bot__avatar {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--w-green); 
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.aichat-tl-bot__avatar svg { width: 14px; height: 14px; fill: var(--w-bg); }
+
+.aichat-tl-bot__content { flex: 1; }
+.aichat-tl-bot__text {
+  font-size: 14px; color: var(--w-text);
+  line-height: 1.6;
+}
+
+.aichat-tl-bot__time {
+  font-size: 11px; color: var(--w-text-muted);
+  text-transform: uppercase; letter-spacing: 0.03em;
+  flex-shrink: 0; margin-top: 2px;
+}
+
+/* Typing dots */
+.aichat-typing {
+  display: flex; align-items: center; gap: 5px;
+  padding: 14px 16px;
+  background: var(--w-bg-card); border: 1px solid var(--w-border);
+  border-radius: var(--w-radius-sm);
+  animation: w-slide-up 300ms ease both;
+}
+.aichat-typing__dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--w-green); opacity: 0.5;
+  animation: w-bounce 1.4s ease-in-out infinite both;
+}
+.aichat-typing__dot:nth-child(1) { animation-delay: 0ms; }
+.aichat-typing__dot:nth-child(2) { animation-delay: 160ms; }
+.aichat-typing__dot:nth-child(3) { animation-delay: 320ms; }
+
+/* ==========================================================================
+   Recommended Results — Section header
+   ========================================================================== */
+
+.aichat-results-header {
+  display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px;
+  animation: w-slide-up 350ms cubic-bezier(0.16,1,0.3,1) both;
+}
+
+.aichat-results-header__title {
+  font-size: 20px; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--w-text);
+}
+
+.aichat-results-header__count {
+  font-size: 14px; font-weight: 500; color: var(--w-green);
+  margin-left: 8px;
+}
+
+/* ==========================================================================
+   Product Grid
+   ========================================================================== */
+
+.aichat-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  animation: w-slide-up 350ms cubic-bezier(0.16,1,0.3,1) 100ms both;
+}
+
+.aichat-product {
+  background: var(--w-bg-card);
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius-sm);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 300ms ease, transform 300ms ease, box-shadow 300ms ease;
+  animation: w-slide-up 350ms cubic-bezier(0.16,1,0.3,1) both;
+}
+.aichat-product:hover {
+  border-color: var(--w-green-border);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+
+.aichat-product__image-wrap {
+  width: 100%; aspect-ratio: 1/1;
+  overflow: hidden; background: #111;
+  position: relative;
+}
+.aichat-product__image {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform 500ms cubic-bezier(0.16,1,0.3,1);
+}
+.aichat-product:hover .aichat-product__image { transform: scale(1.06); }
+
+/* Heart/favorite icon overlay */
+.aichat-product__fav {
+  position: absolute; top: 8px; right: 8px;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 200ms ease;
+  color: var(--w-text-dim);
+  padding: 0; line-height: 0;
+}
+.aichat-product__fav:hover { background: rgba(0,0,0,0.7); color: var(--w-green); }
+.aichat-product__fav svg { width: 12px; height: 12px; fill: currentColor; display: block; }
+
+.aichat-product__body {
+  padding: 12px; display: flex; flex-direction: column; gap: 6px;
+}
+/* Constrain all SVGs inside product cards */
+.aichat-product__body svg { width: 14px; height: 14px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+.aichat-product__title {
+  font-size: 13px; font-weight: 600; color: var(--w-text);
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
+  overflow: hidden; line-height: 1.3;
+}
+.aichat-product__price-row {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+}
+.aichat-product__price {
+  font-size: 15px; font-weight: 700; color: var(--w-text);
+}
+.aichat-product__compare-price {
+  font-size: 12px; color: var(--w-text-muted); text-decoration: line-through;
+}
+.aichat-product__sale-badge {
+  font-size: 10px; font-weight: 600; color: var(--w-green);
+  background: var(--w-green-glow); padding: 2px 6px; border-radius: 4px;
+}
+
+/* Variants */
+.aichat-product__variants { display: flex; flex-direction: column; gap: 4px; }
+.aichat-product__variant-group { display: flex; flex-direction: column; gap: 3px; }
+.aichat-product__variant-label { font-size: 11px; color: var(--w-text-muted); font-weight: 500; }
+.aichat-product__variant-select {
+  width: 100%; padding: 6px 10px;
+  border: 1px solid var(--w-border); border-radius: var(--w-radius-xs);
+  font-size: 12px; font-family: var(--w-font);
+  color: var(--w-text); background: var(--w-bg);
+  cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%234A6B4A' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center; padding-right: 24px;
+  transition: border-color 200ms ease;
+}
+.aichat-product__variant-select:focus { outline: none; border-color: var(--w-green); box-shadow: 0 0 0 2px var(--w-green-glow); }
+
+/* Add to Cart */
+.aichat-product__atc {
+  width: 100%; padding: 8px 12px; border: none;
+  border-radius: var(--w-radius-xs);
+  background: var(--w-green); color: var(--w-bg);
+  font-size: 12px; font-weight: 600; font-family: var(--w-font);
+  cursor: pointer;
+  transition: background 200ms ease, transform 150ms ease;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  line-height: 1;
+}
+.aichat-product__atc svg { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; display: block; }
+.aichat-product__atc:hover { background: var(--w-green-dim); transform: translateY(-1px); }
+.aichat-product__atc:active { transform: scale(0.98); }
+.aichat-product__atc:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Stagger */
+.aichat-product:nth-child(1) { animation-delay: 0ms; }
+.aichat-product:nth-child(2) { animation-delay: 80ms; }
+.aichat-product:nth-child(3) { animation-delay: 160ms; }
+.aichat-product:nth-child(4) { animation-delay: 240ms; }
+.aichat-product:nth-child(5) { animation-delay: 320ms; }
+.aichat-product:nth-child(6) { animation-delay: 400ms; }
+.aichat-product:nth-child(7) { animation-delay: 480ms; }
+.aichat-product:nth-child(8) { animation-delay: 560ms; }
+.aichat-product:nth-child(9) { animation-delay: 640ms; }
+.aichat-product:nth-child(10) { animation-delay: 720ms; }
+
+/* ==========================================================================
+   Cart Bar (bottom)
+   ========================================================================== */
+
+.aichat-cart-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px;
+  background: var(--w-bg-card); border-top: 1px solid var(--w-border);
+  flex-shrink: 0;
+  animation: w-slide-up 300ms ease both;
+}
+
+.aichat-cart-bar__info {
+  display: flex; align-items: center; gap: 12px;
+}
+
+.aichat-cart-bar__thumbs {
+  display: flex; align-items: center;
+}
+.aichat-cart-bar__thumb {
+  width: 32px; height: 32px; border-radius: 8px;
+  object-fit: cover; border: 2px solid var(--w-bg-card);
+  margin-left: -8px;
+}
+.aichat-cart-bar__thumb:first-child { margin-left: 0; }
+.aichat-cart-bar__extra {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--w-bg-hover); border: 2px solid var(--w-bg-card);
+  margin-left: -8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 600; color: var(--w-text-dim);
+}
+
+.aichat-cart-bar__text {
+  display: flex; flex-direction: column;
+}
+.aichat-cart-bar__label {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--w-text-muted);
+}
+.aichat-cart-bar__total {
+  font-size: 16px; font-weight: 700; color: var(--w-text);
+}
+
+.aichat-cart-bar__checkout {
+  padding: 12px 28px; border: none;
+  border-radius: 28px;
+  background: var(--w-green); color: var(--w-bg);
+  font-size: 14px; font-weight: 600; font-family: var(--w-font);
+  cursor: pointer; display: flex; align-items: center; gap: 8px;
+  transition: background 200ms ease, transform 150ms ease, box-shadow 200ms ease;
+  text-decoration: none;
+  box-shadow: 0 4px 16px rgba(0,210,106,0.25);
+}
+.aichat-cart-bar__checkout:hover { background: var(--w-green-dim); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(0,210,106,0.35); }
+.aichat-cart-bar__checkout:active { transform: scale(0.98); }
+.aichat-cart-bar__checkout svg { width: 16px; height: 16px; fill: currentColor; }
+
+/* ==========================================================================
+   Keyboard Hints (bottom)
+   ========================================================================== */
+
+.aichat-hints {
+  display: flex; align-items: center; justify-content: center; gap: 16px;
+  padding: 8px 20px;
+  background: var(--w-bg);
+  flex-shrink: 0;
+}
+
+.aichat-hint {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11px; color: var(--w-text-muted);
+}
+
+.aichat-hint__key {
+  padding: 1px 6px;
+  border: 1px solid var(--w-border);
+  border-radius: 4px;
+  font-size: 10px; font-weight: 500;
+  color: var(--w-text-dim);
+  background: var(--w-bg-card);
+}
+
+/* ==========================================================================
+   Error
+   ========================================================================== */
+
+.aichat-error {
+  background: rgba(255,68,68,0.08); color: #FF6B6B;
+  border: 1px solid rgba(255,68,68,0.15);
+  border-radius: var(--w-radius-sm); padding: 10px 14px;
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Mobile
+   ========================================================================== */
+
+@media (max-width: 767px) {
+  .aichat-window {
+    width: 100%; height: 100%; top: 0; left: 0;
+    border-radius: 0; border: none;
+    transform-origin: bottom center;
+  }
+  .aichat-window[aria-hidden="true"] { transform: translateY(100%); opacity: 1; }
+  .aichat-window[aria-hidden="false"] { transform: translate(0,0) scale(1); }
+  .aichat-product-grid { grid-template-columns: repeat(2, 1fr); }
+  .aichat-search-bar { padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
+  .aichat-hints { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .aichat-bubble { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+}
+
+body.aichat-body-locked { overflow: hidden; position: fixed; width: 100%; height: 100%; }
+
+/* Accessibility */
+.aichat-bubble:focus-visible, .aichat-search-bar__close:focus-visible,
+.aichat-product__atc:focus-visible, .aichat-cart-bar__checkout:focus-visible {
+  outline: 2px solid var(--w-green); outline-offset: 2px;
+}
+
+@media print { #ai-chat-widget { display: none !important; } }

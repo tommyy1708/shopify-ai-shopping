@@ -1,0 +1,62 @@
+{{ 'chat-widget.css' | asset_url | stylesheet_tag }}
+
+<div
+  id="ai-chat-widget"
+  data-shop-domain="{{ shop.permanent_domain }}"
+  data-app-url="{{ block.settings.app_url }}"
+  data-welcome-message="{{ block.settings.welcome_message | escape }}"
+  data-primary-color="{{ block.settings.primary_color }}"
+  data-position="{{ block.settings.position }}"
+  data-bubble-icon="{{ block.settings.bubble_icon }}"
+  style="--chat-primary: {{ block.settings.primary_color }}; --chat-primary-dark: {{ block.settings.primary_color | color_darken: 15 }}; --chat-primary-light: {{ block.settings.primary_color | color_lighten: 40 }};"
+></div>
+
+<script src="{{ 'chat-widget.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "AI Shopping Assistant",
+  "target": "body",
+  "settings": [
+    {
+      "type": "text",
+      "id": "app_url",
+      "label": "App URL",
+      "info": "The URL of your AI Shopping Agent backend (e.g. https://your-app.fly.dev)"
+    },
+    {
+      "type": "text",
+      "id": "welcome_message",
+      "label": "Welcome Message",
+      "default": "Hi! I'm your AI shopping assistant. How can I help you today?"
+    },
+    {
+      "type": "color",
+      "id": "primary_color",
+      "label": "Primary Color",
+      "default": "#4A9D7C"
+    },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Widget Position",
+      "options": [
+        { "value": "bottom-right", "label": "Bottom Right" },
+        { "value": "bottom-left", "label": "Bottom Left" }
+      ],
+      "default": "bottom-right"
+    },
+    {
+      "type": "select",
+      "id": "bubble_icon",
+      "label": "Bubble Icon",
+      "options": [
+        { "value": "chat", "label": "Chat Bubble" },
+        { "value": "shopping", "label": "Shopping Bag" },
+        { "value": "sparkle", "label": "Sparkle / AI" }
+      ],
+      "default": "chat"
+    }
+  ]
+}
+{% endschema %}

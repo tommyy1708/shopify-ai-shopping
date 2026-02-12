@@ -1,0 +1,18 @@
+{
+  "chat_bubble": {
+    "name": "AI Shopping Assistant",
+    "settings": {
+      "welcome_message": {
+        "label": "Welcome message"
+      },
+      "primary_color": {
+        "label": "Primary color"
+      },
+      "position": {
+        "label": "Position",
+        "options__1": "Bottom right",
+        "options__2": "Bottom left"
+      }
+    }
+  }
+}
